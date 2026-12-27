@@ -1,0 +1,19 @@
+# Normalize text for portable Git checkouts.
+* text=auto
+
+# Keep source, documentation, and starter data consistently LF.
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+*.tsv text eol=lf
+*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Images and archives are binary.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary
+*.exe binary

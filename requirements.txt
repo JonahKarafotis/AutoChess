@@ -1,0 +1,3 @@
+# Dependency versions verified in the AutoChess development environment.
+python-chess==1.999
+chess==1.11.2
