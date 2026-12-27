@@ -6,9 +6,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chess
-import main
-import openings
-import reconciliation
+from autochess.ui import cli as main
+from autochess.training import openings
+from autochess.core import reconciliation
 
 
 class OpeningTests(unittest.TestCase):
@@ -175,7 +175,7 @@ class OpeningTests(unittest.TestCase):
         opening = self.byName["Italian Game"]
         inputs = ["italian game", "1", "white", "recall", *self.lineInputs(opening, "white"), "quit"]
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=inputs), patch("engine.startEngine") as start:
+        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=inputs), patch("autochess.ai.engine.startEngine") as start:
             openings.runTrainer(openings.STARTER_PATH, self.progressPath)
         start.assert_not_called()
         progress = openings.loadProgress(self.progressPath)
@@ -184,7 +184,7 @@ class OpeningTests(unittest.TestCase):
 
     def testMainMenuOpensOpeningTrainer(self):
         with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["4", "5"]), \
-                patch("openings.runTrainer") as train, patch("engine.startEngine") as start:
+                patch("autochess.training.openings.runTrainer") as train, patch("autochess.ai.engine.startEngine") as start:
             main.main(saveDirectory=None)
         train.assert_called_once_with()
         start.assert_not_called()

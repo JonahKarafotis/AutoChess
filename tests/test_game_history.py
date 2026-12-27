@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import chess.pgn
-import game_history
-import main
+from autochess.storage import game_history
+from autochess.ui import cli as main
 
 
 class GameHistoryTests(unittest.TestCase):
@@ -122,7 +122,7 @@ class GameHistoryTests(unittest.TestCase):
         process.id = {"name": "Test Stockfish"}
         process.play.side_effect = [Mock(move=chess.Move.from_uci(move)) for move in ["d2d4", "c2c4"]]
         inputs = ["1", "1", "black", "history", "", "d7", "d5", "y", "quit"]
-        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=inputs), patch("engine.startEngine", return_value=process), patch("engine.configureDifficulty", return_value=0), patch("engine.stopEngine"):
+        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=inputs), patch("autochess.ai.engine.startEngine", return_value=process), patch("autochess.ai.engine.configureDifficulty", return_value=0), patch("autochess.ai.engine.stopEngine"):
             main.main(saveDirectory=self.gamesPath)
         savedGame = self.readOnlyGame()
         self.assertEqual(savedGame.headers["White"], "Test Stockfish")
@@ -138,7 +138,7 @@ class GameHistoryTests(unittest.TestCase):
         self.assertNotIn("Game saved:", output)
 
     def testSaveFailureReportedWithoutLosingLogicalMoves(self):
-        with patch("game_history.saveGame", side_effect=OSError("Disk unavailable")):
+        with patch("autochess.storage.game_history.saveGame", side_effect=OSError("Disk unavailable")):
             gameBoard, output = self.runInteractive(["e2", "e4", "y", "quit"])
         self.assertIn("Unable to save game: Disk unavailable", output)
         self.assertNotIn("Game saved:", output)

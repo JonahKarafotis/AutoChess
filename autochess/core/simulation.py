@@ -1,6 +1,5 @@
 import chess
-import board
-import reconciliation
+from autochess.core import board, reconciliation
 
 
 def getPromotionChoices(gameBoard, startSquare, endSquare):

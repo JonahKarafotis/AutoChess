@@ -3,13 +3,9 @@
 from dataclasses import dataclass
 
 import chess
-import board
-import coach
-import game
-import openings
-import puzzles
-import reconciliation
-import simulation
+from autochess.ai import coach
+from autochess.core import board, game, reconciliation, simulation
+from autochess.training import openings, puzzles
 
 
 @dataclass(frozen=True)

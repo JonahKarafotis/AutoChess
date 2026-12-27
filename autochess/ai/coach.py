@@ -1,7 +1,7 @@
 """Turn Stockfish evaluations into simple, color-aware coaching feedback."""
 
 import chess
-import engine
+from autochess.ai import engine
 
 
 # Prototype thresholds, measured in centipawns of estimated advantage lost.

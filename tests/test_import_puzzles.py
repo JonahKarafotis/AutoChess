@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import import_puzzles
-import puzzles
+from autochess.importers import import_puzzles
+from autochess.training import puzzles
 
 
 class PuzzleImportTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class PuzzleImportTests(unittest.TestCase):
                 raise io.UnsupportedOperation("network response is not seekable")
 
         compressed = zstd.compress(self.fixture(self.balancedRows()).encode("utf-8"))
-        with patch("import_puzzles.urlopen", return_value=NetworkBytes(compressed)) as request:
+        with patch("autochess.importers.import_puzzles.urlopen", return_value=NetworkBytes(compressed)) as request:
             import_puzzles.importPuzzles(import_puzzles.LICHESS_URL, self.output, 4)
         request.assert_called_once_with(import_puzzles.LICHESS_URL, timeout=60)
         self.assertEqual(len(puzzles.loadPuzzles(self.output)), 4)

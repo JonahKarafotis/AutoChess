@@ -5,9 +5,9 @@ from unittest.mock import Mock, patch
 
 import chess
 import chess.engine
-import coach
-import main
-import reconciliation
+from autochess.ai import coach
+from autochess.ui import cli as main
+from autochess.core import reconciliation
 
 
 class CoachTests(unittest.TestCase):
@@ -178,7 +178,7 @@ class CoachTests(unittest.TestCase):
         moves = {0: "e2e4", 1: "e7e5", 2: "g1f3", 3: "b8c6"}
         process.analyse.side_effect = lambda board, *args, **kwargs: self.makeInfo(
             board, moves[len(board.move_stack)], 20)
-        with patch("engine.startEngine", return_value=process) as start, patch("engine.stopEngine") as stop:
+        with patch("autochess.ai.engine.startEngine", return_value=process) as start, patch("autochess.ai.engine.stopEngine") as stop:
             gameBoard, output = self.runInteractive(["e2", "e4", "y", "coach", "coach",
                                                      "e7", "e5", "y", "coach", "quit"])
         self.assertEqual(len(gameBoard.move_stack), 2)
@@ -214,7 +214,7 @@ class CoachTests(unittest.TestCase):
         process.analyse.side_effect = lambda board, *args, **kwargs: self.makeInfo(
             board, "e7e5" if board.turn == chess.BLACK else "g1f3", 10)
         gameBoard = self.makeBoard(["e2e4", "e7e5"])
-        with patch("engine.startEngine", return_value=process) as start, patch("engine.stopEngine") as stop:
+        with patch("autochess.ai.engine.startEngine", return_value=process) as start, patch("autochess.ai.engine.stopEngine") as stop:
             _, output = self.runInteractive(["coach", "quit"], gameBoard=gameBoard)
         start.assert_called_once()
         stop.assert_called_once_with(process)
@@ -224,7 +224,7 @@ class CoachTests(unittest.TestCase):
         process = Mock()
         gameBoard = self.makeBoard(["e2e4", "e7e5"])
         process.analyse.side_effect = chess.engine.EngineError("Coaching search failed")
-        with patch("engine.startEngine", return_value=process), patch("engine.stopEngine") as stop:
+        with patch("autochess.ai.engine.startEngine", return_value=process), patch("autochess.ai.engine.stopEngine") as stop:
             result, output = self.runInteractive(["coach", "g1", "f3", "y", "quit"], gameBoard=gameBoard)
         stop.assert_called_once_with(process)
         self.assertIn("Unable to analyze position: Coaching search failed", output)

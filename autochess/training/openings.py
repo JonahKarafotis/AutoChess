@@ -10,14 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import chess
-import board
-import coach
-import game_history
-import reconciliation
-import simulation
+from autochess.ai import coach
+from autochess.core import board, reconciliation, simulation
+from autochess.paths import DATA_DIRECTORY
+from autochess.storage import game_history
 
 
-DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 OPENINGS_PATH = DATA_DIRECTORY / "openings.tsv"
 STARTER_PATH = DATA_DIRECTORY / "starter_openings.tsv"
 PROGRESS_PATH = DATA_DIRECTORY / "opening_progress.json"

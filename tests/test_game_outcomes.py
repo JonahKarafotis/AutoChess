@@ -4,9 +4,9 @@ import unittest
 from unittest.mock import patch
 
 import chess
-import game
-import main
-import reconciliation
+from autochess.core import game
+from autochess.ui import cli as main
+from autochess.core import reconciliation
 
 
 class GameOutcomeTests(unittest.TestCase):

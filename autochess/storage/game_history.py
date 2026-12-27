@@ -5,10 +5,8 @@ from pathlib import Path
 from uuid import uuid4
 
 import chess.pgn
-import game
-
-
-GAMES_DIRECTORY = Path(__file__).resolve().parent / "games"
+from autochess.core import game
+from autochess.paths import GAMES_DIRECTORY
 
 
 def formatMoveHistory(gameBoard):

@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import chess
 import chess.engine
-import engine
+from autochess.ai import engine
 
 
 class EngineTests(unittest.TestCase):

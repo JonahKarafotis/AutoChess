@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import import_openings
-import openings
+from autochess.importers import import_openings
+from autochess.training import openings
 
 
 class OpeningImportTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class OpeningImportTests(unittest.TestCase):
             filename = url.rsplit("/", 1)[-1]
             return io.BytesIO(self.fixture(self.rows[filename]).encode("utf-8"))
 
-        with patch("import_openings.urlopen", side_effect=response) as request:
+        with patch("autochess.importers.import_openings.urlopen", side_effect=response) as request:
             count, _ = import_openings.importOpenings(output=self.output)
         self.assertEqual(count, 5)
         self.assertEqual(request.call_count, 5)

@@ -7,9 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chess
-import main
-import puzzles
-import reconciliation
+from autochess.ui import cli as main
+from autochess.training import puzzles
+from autochess.core import reconciliation
 
 
 class PuzzleTests(unittest.TestCase):
@@ -162,10 +162,10 @@ class PuzzleTests(unittest.TestCase):
 
     def testTrainerSavesSolvedAndSkippedPuzzlesAndDoesNotRepeat(self):
         first, second = self.collection[:2]
-        with contextlib.redirect_stdout(io.StringIO()), patch("puzzles.loadPuzzles", return_value=[first, second]), \
-                patch("puzzles.selectPuzzle", side_effect=lambda remaining, _: remaining[0]), \
+        with contextlib.redirect_stdout(io.StringIO()), patch("autochess.training.puzzles.loadPuzzles", return_value=[first, second]), \
+                patch("autochess.training.puzzles.selectPuzzle", side_effect=lambda remaining, _: remaining[0]), \
                 patch("builtins.input", side_effect=["1", "1", *self.solutionInputs(first), "", "skip"]), \
-                patch("engine.startEngine") as start:
+                patch("autochess.ai.engine.startEngine") as start:
             puzzles.runTrainer(progressPath=self.progressPath)
         start.assert_not_called()
         self.assertEqual(puzzles.loadProgress(self.progressPath), {
@@ -173,7 +173,7 @@ class PuzzleTests(unittest.TestCase):
             second.puzzleId: {"attempts": 1, "solved": 0, "wrongMoves": 0, "hints": 0}})
 
     def testTrainerQuittingPersistsAttemptWithoutStartingAnother(self):
-        with contextlib.redirect_stdout(io.StringIO()), patch("puzzles.loadPuzzles", return_value=self.collection[:1]), \
+        with contextlib.redirect_stdout(io.StringIO()), patch("autochess.training.puzzles.loadPuzzles", return_value=self.collection[:1]), \
                 patch("builtins.input", side_effect=["1", "1", "hint", "quit"]):
             puzzles.runTrainer(progressPath=self.progressPath)
         puzzle = self.collection[0]
@@ -182,7 +182,7 @@ class PuzzleTests(unittest.TestCase):
 
     def testMainMenuOpensTrainerAndReturnsToMainMenu(self):
         with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["3", "5"]), \
-                patch("puzzles.runTrainer") as trainer, patch("engine.startEngine") as start:
+                patch("autochess.training.puzzles.runTrainer") as trainer, patch("autochess.ai.engine.startEngine") as start:
             main.main(saveDirectory=None)
         trainer.assert_called_once_with()
         start.assert_not_called()

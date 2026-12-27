@@ -1,0 +1,1 @@
+"""AutoChess offline chess trainer."""

@@ -8,13 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import chess
-import board
-import coach
-import reconciliation
-import simulation
+from autochess.ai import coach
+from autochess.core import board, reconciliation, simulation
+from autochess.paths import DATA_DIRECTORY
 
 
-DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 PUZZLES_PATH = DATA_DIRECTORY / "puzzles.csv"
 STARTER_PATH = DATA_DIRECTORY / "starter_puzzles.csv"
 PROGRESS_PATH = DATA_DIRECTORY / "puzzle_progress.json"

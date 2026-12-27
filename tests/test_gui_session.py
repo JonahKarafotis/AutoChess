@@ -1,9 +1,9 @@
 import unittest
 
 import chess
-import openings
-import puzzles
-from gui_session import BoardSession
+from autochess.training import openings
+from autochess.training import puzzles
+from autochess.ui.session import BoardSession
 
 
 class BoardSessionTests(unittest.TestCase):

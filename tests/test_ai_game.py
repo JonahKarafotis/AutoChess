@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 import chess
-import main
-import reconciliation
+from autochess.ui import cli as main
+from autochess.core import reconciliation
 
 
 class AIGameTests(unittest.TestCase):
@@ -102,7 +102,7 @@ class AIGameTests(unittest.TestCase):
     def testMenuStartsAndStopsOneEngine(self):
         process = self.makeEngine(["e7e5"])
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "2", "white", "e2", "e4", "y", "", "quit"]), patch("engine.startEngine", return_value=process) as start, patch("engine.stopEngine") as stop:
+        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "2", "white", "e2", "e4", "y", "", "quit"]), patch("autochess.ai.engine.startEngine", return_value=process) as start, patch("autochess.ai.engine.stopEngine") as stop:
             main.main(saveDirectory=None)
         start.assert_called_once_with()
         stop.assert_called_once_with(process)
@@ -110,20 +110,20 @@ class AIGameTests(unittest.TestCase):
         self.assertIn("Difficulty: Casual", output.getvalue())
 
     def testTwoPlayerModeDoesNotStartStockfish(self):
-        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["2", "quit"]), patch("engine.startEngine") as start:
+        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["2", "quit"]), patch("autochess.ai.engine.startEngine") as start:
             main.main(saveDirectory=None)
         start.assert_not_called()
 
     def testMenuHandlesStartupFailure(self):
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "", "", "2", "quit"]), patch("engine.startEngine", side_effect=FileNotFoundError("Missing engine")), patch("engine.stopEngine") as stop:
+        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "", "", "2", "quit"]), patch("autochess.ai.engine.startEngine", side_effect=FileNotFoundError("Missing engine")), patch("autochess.ai.engine.stopEngine") as stop:
             main.main(saveDirectory=None)
         self.assertIn("Unable to start Stockfish", output.getvalue())
         stop.assert_not_called()
 
     def testMenuStopsEngineOnGameFailure(self):
         process = self.makeEngine([])
-        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["1", "", ""]), patch("engine.startEngine", return_value=process), patch("main.runGame", side_effect=RuntimeError("Unexpected failure")), patch("engine.stopEngine") as stop:
+        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", side_effect=["1", "", ""]), patch("autochess.ai.engine.startEngine", return_value=process), patch("autochess.ui.cli.runGame", side_effect=RuntimeError("Unexpected failure")), patch("autochess.ai.engine.stopEngine") as stop:
             with self.assertRaises(RuntimeError):
                 main.main(saveDirectory=None)
         stop.assert_called_once_with(process)
@@ -137,7 +137,7 @@ class AIGameTests(unittest.TestCase):
         process = self.makeEngine([])
         process.configure.side_effect = chess.engine.EngineError("Configuration failed")
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "3", "white", "5"]), patch("engine.startEngine", return_value=process), patch("engine.stopEngine") as stop, patch("main.runGame") as run:
+        with contextlib.redirect_stdout(output), patch("builtins.input", side_effect=["1", "3", "white", "5"]), patch("autochess.ai.engine.startEngine", return_value=process), patch("autochess.ai.engine.stopEngine") as stop, patch("autochess.ui.cli.runGame") as run:
             main.main(saveDirectory=None)
         self.assertIn("Unable to configure Stockfish difficulty", output.getvalue())
         stop.assert_called_once_with(process)

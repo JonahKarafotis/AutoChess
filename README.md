@@ -55,17 +55,17 @@ python main.py
 Stockfish is required for AI games, analysis, and coaching. It is downloaded separately rather than committed to Git.
 
 1. Download a Windows x86-64 Stockfish build from the [official Stockfish site](https://stockfishchess.org/download/).
-2. Extract the distribution and arrange the executable at the path expected by `engine.py`:
+2. Extract the distribution and arrange the executable at the path expected by `autochess/ai/engine.py`:
 
    ```text
    engines/stockfish/stockfish/stockfish-windows-x86-64-universal.exe
    ```
 
-   If you use another executable filename or platform, adjust `STOCKFISH_PATH` in `engine.py`. The tested development engine is Stockfish 19.
+   If you use another executable filename or platform, adjust `STOCKFISH_PATH` in `autochess/ai/engine.py`. The tested development engine is Stockfish 19.
 3. Verify the engine connection:
 
    ```powershell
-   python engine.py
+   python -m autochess.ai.engine
    ```
 
 Two-player games, tactical puzzles, and opening practice work without Stockfish.
@@ -105,31 +105,73 @@ The terminal and desktop applications share the underlying chess, simulation, re
 
 ## Repository structure
 
-The Python modules remain at the project root so both existing entry points and tests work without changing imports.
+All implementation code now lives in the `autochess/` Python package, grouped by responsibility. Each subpackage has an `__init__.py` file; these are omitted from the tree for readability. The four root Python scripts are thin launchers, not duplicate implementations.
 
-| File or directory | Responsibility |
+```text
+AutoChess/
+|-- main.py                 # Launch terminal application
+|-- gui.py                  # Launch desktop application
+|-- import_puzzles.py       # Launch puzzle importer
+|-- import_openings.py      # Launch opening importer
+|-- autochess/
+|   |-- __init__.py
+|   |-- paths.py            # Shared repository-relative paths
+|   |-- core/
+|   |   |-- board.py        # Simulated physical placement
+|   |   |-- game.py         # Legal game state and outcomes
+|   |   |-- simulation.py   # Complete move transactions
+|   |   `-- reconciliation.py
+|   |-- ai/
+|   |   |-- engine.py       # Stockfish interface and analysis
+|   |   `-- coach.py        # Move grading and coaching
+|   |-- training/
+|   |   |-- puzzles.py      # Tactical exercises and progress
+|   |   `-- openings.py     # Opening search and practice
+|   |-- storage/
+|   |   `-- game_history.py # PGN export and move history
+|   |-- ui/
+|   |   |-- cli.py          # Terminal application controller
+|   |   |-- desktop.py      # Tkinter window and chessboard
+|   |   `-- session.py      # GUI-independent session rules
+|   `-- importers/
+|       |-- import_puzzles.py
+|       `-- import_openings.py
+|-- tests/                  # Automated tests, including test_project_layout.py
+|-- data/                   # Starter files, local datasets and progress
+|-- docs/                   # Software guide and GUI screenshot
+|-- engines/                # Local Stockfish distribution (ignored)
+|-- games/                  # Local PGN exports (ignored)
+|-- .venv/                  # Local Python environment (ignored)
+|-- requirements.txt
+|-- .gitignore
+|-- .gitattributes
+|-- README.md
+`-- OpenBoard_System_Design_Specification.md
+```
+
+| Folder | Responsibility |
 | --- | --- |
-| `gui.py` | Desktop application and board rendering |
-| `gui_session.py` | GUI-independent game and training session controller |
-| `main.py` | Interactive terminal application |
-| `board.py` | Simulated physical piece placement |
-| `game.py` | Legal move validation, game outcomes and draw handling |
-| `simulation.py` | Complete simulated moves, including special moves |
-| `reconciliation.py` | Physical/logical board comparison, detection and restoration |
-| `engine.py` | Stockfish UCI interface and analysis |
-| `coach.py` | Move classification and coaching feedback |
-| `game_history.py` | Move history formatting and PGN export |
-| `puzzles.py` | Tactical puzzle training and progress |
-| `openings.py` | Opening search, training and progress |
-| `import_puzzles.py`, `import_openings.py` | Optional full dataset import tools |
-| `test_*.py` | Automated regression and GUI tests |
-| `data/` | Included starter datasets; imported collections and local progress |
+| `autochess/core/` | Chess rules, simulated physical board, special moves and move reconciliation |
+| `autochess/ai/` | Stockfish UCI lifecycle, position evaluations and coaching |
+| `autochess/training/` | Tactical puzzles, opening practice and persistent attempts |
+| `autochess/storage/` | Committed move history and PGN export (future: player profiles) |
+| `autochess/ui/` | Desktop and terminal applications, plus session controller independent of Tkinter |
+| `autochess/importers/` | Utilities that validate and import optional training datasets |
+| `tests/` | Regression, GUI integration and package-layout checks |
+| `data/` | Bundled starter datasets and locally imported data/progress |
 | `docs/` | Detailed software guide and GUI screenshot |
-| `OpenBoard_System_Design_Specification.md` | Original hardware and software design proposal (OpenBoard was the earlier working name) |
-| `requirements.txt` | Tested Python dependencies |
-| `.gitignore`, `.gitattributes` | Local file exclusions and text-file normalization |
 
-For detailed function descriptions and the original step-by-step code explanations, see the [software developer guide](docs/software-guide.md).
+Internal modules now import each other by explicit package paths, for example:
+
+```python
+from autochess.core import board, reconciliation
+from autochess.ai import engine
+from autochess.training import puzzles
+```
+
+`autochess/paths.py` locates the repository root independently of the current working directory and centralizes the data, engine and game directories. Existing datasets, Stockfish files and PGN saves remain in their original locations. No separate package installation or `PYTHONPATH` configuration is required for the root launchers.
+
+The original design specification remains at the root as the historical project proposal. For function-by-function explanations, use the [software developer guide](docs/software-guide.md).
 
 ## Testing
 
@@ -142,10 +184,19 @@ python -m unittest -v
 Run the GUI-focused suites:
 
 ```powershell
-python -m unittest -v test_gui_session test_gui
+python -m unittest -v tests.test_gui_session tests.test_gui
 ```
 
-The current baseline is **153 automated tests**, including the board reconciliation, special moves, game outcomes, Stockfish interface, coaching, data imports and training workflows. Tkinter window tests skip if no graphical display is available. The main suite does not require a downloaded Stockfish executable or external dataset; live-engine behaviour was additionally checked in the development environment.
+The current baseline is **157 automated tests**, including board reconciliation, special moves, game outcomes, Stockfish interface, coaching, data imports, training workflows and four package-layout/launcher checks. Tkinter window tests skip if no graphical display is available. The main suite does not require a downloaded Stockfish executable or external dataset; live-engine behaviour was additionally checked in the development environment.
+
+Individual developer demos can now be launched as package modules:
+
+```powershell
+python -m autochess.core.board
+python -m autochess.core.game
+python -m autochess.core.reconciliation
+python -m autochess.ai.engine
+```
 
 ## Local data and Git
 
@@ -181,6 +232,7 @@ No remote is required for local development. A remote and project license can be
 | 31A | Tactical puzzle trainer and importer | Complete |
 | 31B | Searchable opening practice and importer | Complete |
 | 32 | Initial desktop GUI | Complete |
+| 32 (refactor) | Group code into packages, centralize paths, and move tests into their own directory | Complete |
 | 33 | Persistent player profiles and training statistics | Planned next |
 | 34 | Personalized training recommendations | Planned |
 | 35 | Hardware communication interface | Planned |

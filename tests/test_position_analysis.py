@@ -5,9 +5,9 @@ from unittest.mock import Mock, patch
 
 import chess
 import chess.engine
-import engine
-import main
-import reconciliation
+from autochess.ai import engine
+from autochess.ui import cli as main
+from autochess.core import reconciliation
 
 
 class PositionAnalysisTests(unittest.TestCase):
@@ -139,7 +139,7 @@ class PositionAnalysisTests(unittest.TestCase):
         process = Mock()
         self.assertIsNone(engine.analyzeLastMove(process, chess.Board()))
         process.analyse.assert_not_called()
-        with patch("engine.startEngine") as start:
+        with patch("autochess.ai.engine.startEngine") as start:
             _, output = self.runInteractive(["review", "quit"])
         start.assert_not_called()
         self.assertIn("No committed move to review", output)
@@ -169,7 +169,7 @@ class PositionAnalysisTests(unittest.TestCase):
     def testTwoPlayerAnalysisStartsAndStopsTemporaryEngine(self):
         process = Mock()
         process.analyse.return_value = self.makeInfo("e2e4", chess.engine.Cp(15))
-        with patch("engine.startEngine", return_value=process) as start, patch("engine.stopEngine") as stop:
+        with patch("autochess.ai.engine.startEngine", return_value=process) as start, patch("autochess.ai.engine.stopEngine") as stop:
             gameBoard, output = self.runInteractive(["analyze", "quit"])
         start.assert_called_once_with()
         stop.assert_called_once_with(process)
@@ -177,7 +177,7 @@ class PositionAnalysisTests(unittest.TestCase):
         self.assertEqual(gameBoard.move_stack, [])
 
     def testAnalysisFailureDoesNotEndTwoPlayerGame(self):
-        with patch("engine.startEngine", side_effect=FileNotFoundError("Missing Stockfish")):
+        with patch("autochess.ai.engine.startEngine", side_effect=FileNotFoundError("Missing Stockfish")):
             gameBoard, output = self.runInteractive(["analyze", "e2", "e4", "y", "quit"])
         self.assertIn("Unable to analyze position: Missing Stockfish", output)
         self.assertEqual(len(gameBoard.move_stack), 1)
@@ -185,7 +185,7 @@ class PositionAnalysisTests(unittest.TestCase):
     def testAnalysisFailureStopsTemporaryEngine(self):
         process = Mock()
         process.analyse.side_effect = chess.engine.EngineError("Analysis failed")
-        with patch("engine.startEngine", return_value=process), patch("engine.stopEngine") as stop:
+        with patch("autochess.ai.engine.startEngine", return_value=process), patch("autochess.ai.engine.stopEngine") as stop:
             gameBoard, output = self.runInteractive(["analyze", "quit"])
         stop.assert_called_once_with(process)
         self.assertIn("Unable to analyze position: Analysis failed", output)

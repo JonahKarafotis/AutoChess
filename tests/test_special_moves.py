@@ -5,10 +5,10 @@ from copy import deepcopy
 from unittest.mock import patch
 
 import chess
-import board
-import main
-import reconciliation
-import simulation
+from autochess.core import board
+from autochess.ui import cli as main
+from autochess.core import reconciliation
+from autochess.core import simulation
 
 
 class SpecialMoveTests(unittest.TestCase):

@@ -1,3 +1,4 @@
+import gc
 import tempfile
 import time
 import tkinter as tk
@@ -7,9 +8,9 @@ from unittest.mock import patch
 
 import chess
 import chess.pgn
-import gui
-import openings
-import puzzles
+from autochess.ui import desktop as gui
+from autochess.training import openings
+from autochess.training import puzzles
 
 
 class GuiTests(unittest.TestCase):
@@ -34,6 +35,10 @@ class GuiTests(unittest.TestCase):
     def closeApp(self):
         self.waitFor(lambda: not self.app.busy)
         self.app.close()
+        self.app.executor.shutdown(wait=True)
+        self.app = None
+        self.root = None
+        gc.collect()
 
     def waitFor(self, predicate, timeout=10):
         limit = time.monotonic() + timeout
@@ -59,7 +64,7 @@ class GuiTests(unittest.TestCase):
         self.clickMove("e2e4")
         self.clickMove("e7e5")
         self.assertIn("1. e4 e5", self.app.historyText.get("1.0", "end"))
-        with patch("gui.messagebox.askyesno", return_value=True):
+        with patch("autochess.ui.desktop.messagebox.askyesno", return_value=True):
             self.app.endSession()
         files = list((self.directory / "games").glob("*.pgn"))
         self.assertEqual(len(files), 1)
@@ -71,7 +76,7 @@ class GuiTests(unittest.TestCase):
         self.app.switchView("puzzles")
         self.waitFor(lambda: not self.app.busy)
         puzzle = next(p for p in self.app.puzzleCollection if p.puzzleId == "local-fools-mate")
-        with patch("gui.puzzles.selectPuzzle", return_value=puzzle):
+        with patch("autochess.ui.desktop.puzzles.selectPuzzle", return_value=puzzle):
             self.app.startPuzzle()
         self.app.hint()
         self.clickMove("d8h4")

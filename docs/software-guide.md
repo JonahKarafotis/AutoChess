@@ -43,7 +43,7 @@ Physical movement (simulated today)
  Physical and logical boards synchronized
 ```
 
-The comparison, candidate detection, and commitment are demonstrated in `reconciliation.py`. `main.py` now executes this cycle interactively, requiring explicit confirmation before committing a recognized move. The simulator rejects malformed square names, same-square movements, and movements from empty squares before changing any placement. A placement with no matching legal move, or an unconfirmed candidate, leaves the logical board unchanged. When discrepancies remain, the controller switches to recovery mode, where the user can automatically restore the simulated board or manually correct pieces until all 64 squares match the last committed legal position.
+The comparison, candidate detection, and commitment are demonstrated in `autochess/core/reconciliation.py`. `autochess/ui/cli.py` now executes this cycle interactively, requiring explicit confirmation before committing a recognized move. The simulator rejects malformed square names, same-square movements, and movements from empty squares before changing any placement. A placement with no matching legal move, or an unconfirmed candidate, leaves the logical board unchanged. When discrepancies remain, the controller switches to recovery mode, where the user can automatically restore the simulated board or manually correct pieces until all 64 squares match the last committed legal position.
 
 ### Example: White plays e2 to e4
 
@@ -59,55 +59,75 @@ An invalid physical movement, such as `e2` to `e5` from the starting position, m
 
 ## 2. Project structure
 
+All implementation code now lives in the `autochess/` Python package, grouped by responsibility. Each subpackage has an `__init__.py` file; these are omitted from the tree for readability. The four root Python scripts are thin launchers, not duplicate implementations.
+
 ```text
 AutoChess/
-|-- README.md                                # Repository overview and quick start
-|-- docs/software-guide.md                   # This detailed developer guide
-|-- OpenBoard_System_Design_Specification.md  # Product requirements and roadmap
-|-- board.py                                 # Physical board simulator
-|-- game.py                                  # Legal chess moves and game outcomes
-|-- reconciliation.py                        # Board comparison and move detection
-|-- simulation.py                            # Complete simulated move transactions
-|-- main.py                                  # Interactive terminal application controller
-|-- gui.py                                   # Native desktop GUI entry point
-|-- gui_session.py                           # GUI-independent session and move controller
-|-- engine.py                                # Reusable Stockfish interface and demo
-|-- coach.py                                 # Color-aware move grading and coaching feedback
-|-- game_history.py                          # Committed move history and PGN export
-|-- puzzles.py                               # Offline tactical puzzle trainer
-|-- import_puzzles.py                        # Import a compact Lichess puzzle collection
-|-- openings.py                              # Search and practice opening lines
-|-- import_openings.py                       # Import all five Lichess opening catalogue volumes
-|-- test_special_moves.py                    # Automated move and recovery tests
-|-- test_game_outcomes.py                     # Automated game-ending and draw tests
-|-- test_engine.py                            # Automated engine interface tests
-|-- test_ai_game.py                           # Automated human-vs-Stockfish game tests
-|-- test_game_history.py                      # Automated history, export and round-trip tests
-|-- test_position_analysis.py                 # Automated position analysis and move-review tests
-|-- test_coach.py                             # Automated coaching and move-classification tests
-|-- test_puzzles.py                           # Automated puzzle solving and progress tests
-|-- test_import_puzzles.py                     # Automated CSV and compressed import tests
-|-- test_openings.py                          # Opening search, practice and progress tests
-|-- test_import_openings.py                   # Complete opening catalogue import tests
-|-- test_gui_session.py                      # GUI session rules and reconciliation tests
-|-- test_gui.py                              # Native Tkinter application integration tests
-|-- data/
-|   |-- README.md                             # Puzzle source and import instructions
-|   |-- starter_puzzles.csv                   # Bundled working starter collection
-|   |-- puzzles.csv                           # Larger imported collection (created on import)
-|   |-- puzzle_progress.json                  # Puzzle progress (created on first attempt)
-|   |-- starter_openings.tsv                  # Bundled 49-line opening catalogue
-|   |-- openings.tsv                          # Full imported opening catalogue
-|   `-- opening_progress.json                # Opening progress (created on first attempt)
-|-- games/                                   # Saved PGN files (created on first save)
-|-- engines/stockfish/stockfish/               # Extracted local Stockfish 19 distribution
-|-- .venv/                                   # Local Python virtual environment
-`-- __pycache__/                             # Automatically generated Python cache
+|-- main.py                 # Launch terminal application
+|-- gui.py                  # Launch desktop application
+|-- import_puzzles.py       # Launch puzzle importer
+|-- import_openings.py      # Launch opening importer
+|-- autochess/
+|   |-- __init__.py
+|   |-- paths.py            # Shared repository-relative paths
+|   |-- core/
+|   |   |-- board.py        # Simulated physical placement
+|   |   |-- game.py         # Legal game state and outcomes
+|   |   |-- simulation.py   # Complete move transactions
+|   |   `-- reconciliation.py
+|   |-- ai/
+|   |   |-- engine.py       # Stockfish interface and analysis
+|   |   `-- coach.py        # Move grading and coaching
+|   |-- training/
+|   |   |-- puzzles.py      # Tactical exercises and progress
+|   |   `-- openings.py     # Opening search and practice
+|   |-- storage/
+|   |   `-- game_history.py # PGN export and move history
+|   |-- ui/
+|   |   |-- cli.py          # Terminal application controller
+|   |   |-- desktop.py      # Tkinter window and chessboard
+|   |   `-- session.py      # GUI-independent session rules
+|   `-- importers/
+|       |-- import_puzzles.py
+|       `-- import_openings.py
+|-- tests/                  # Automated tests, including test_project_layout.py
+|-- data/                   # Starter files, local datasets and progress
+|-- docs/                   # Software guide and GUI screenshot
+|-- engines/                # Local Stockfish distribution (ignored)
+|-- games/                  # Local PGN exports (ignored)
+|-- .venv/                  # Local Python environment (ignored)
+|-- requirements.txt
+|-- .gitignore
+|-- .gitattributes
+|-- README.md
+`-- OpenBoard_System_Design_Specification.md
 ```
 
-The fourteen application `.py` files contain our software and import utilities, and the thirteen `test_*.py` files contain repeatable automated tests. The virtual environment contains Python and installed dependencies; `__pycache__` is generated by Python and should not be edited. Stockfish is integrated as an offline opponent and position analyzer, a basic offline chess coach, tactical puzzle trainer, and opening trainer are available, and game records are saved locally in PGN format. The desktop GUI is implemented in `gui.py`; no physical hardware driver has been implemented yet.
+| Folder | Responsibility |
+| --- | --- |
+| `autochess/core/` | Chess rules, simulated physical board, special moves and move reconciliation |
+| `autochess/ai/` | Stockfish UCI lifecycle, position evaluations and coaching |
+| `autochess/training/` | Tactical puzzles, opening practice and persistent attempts |
+| `autochess/storage/` | Committed move history and PGN export (future: player profiles) |
+| `autochess/ui/` | Desktop and terminal applications, plus session controller independent of Tkinter |
+| `autochess/importers/` | Utilities that validate and import optional training datasets |
+| `tests/` | Regression, GUI integration and package-layout checks |
+| `data/` | Bundled starter datasets and locally imported data/progress |
+| `docs/` | Detailed software guide and GUI screenshot |
 
-## 3. `board.py` — Physical board simulator
+Internal modules now import each other by explicit package paths, for example:
+
+```python
+from autochess.core import board, reconciliation
+from autochess.ai import engine
+from autochess.training import puzzles
+```
+
+`autochess/paths.py` locates the repository root independently of the current working directory and centralizes the data, engine and game directories. Existing datasets, Stockfish files and PGN saves remain in their original locations. No separate package installation or `PYTHONPATH` configuration is required for the root launchers.
+
+The original design specification remains at the root as the historical project proposal. For function-by-function explanations, use the rest of this guide.
+
+## 3. `autochess/core/board.py` — Physical board simulator
 
 This file represents the physical playing surface. It deliberately does not enforce chess rules: just as a person can physically place a piece on an incorrect square, the simulator allows raw placement changes.
 
@@ -215,13 +235,13 @@ Validates the square, translates it into array coordinates, and sets `board[y][x
 removePiece(physicalBoard, "e4")
 ```
 
-These functions provide the physical editing operations used by the interactive recovery commands in `main.py` and the compound-move simulator in `simulation.py`.
+These functions provide the physical editing operations used by the interactive recovery commands in `autochess/ui/cli.py` and the compound-move simulator in `autochess/core/simulation.py`.
 
 ### Standalone demonstration
 
-Run `python board.py` to enter starting and destination squares repeatedly and see the physical placement change. Enter `quit` at the starting-square prompt to exit. It is a raw simulator, not a legal chess game.
+Run `python -m autochess.core.board` to enter starting and destination squares repeatedly and see the physical placement change. Enter `quit` at the starting-square prompt to exit. It is a raw simulator, not a legal chess game.
 
-## 4. `game.py` - Logical chess moves and game outcomes
+## 4. `autochess/core/game.py` - Logical chess moves and game outcomes
 
 This module demonstrates using the installed `python-chess` library to enforce chess rules. Rather than implementing every rule ourselves, we let the library manage the authoritative legal game state.
 
@@ -272,9 +292,9 @@ This initial policy does **not** support prospective claims based on a proposed 
 
 ### Standalone demonstration
 
-Run `python game.py`. The three Boolean results above are printed, followed by the board after the two accepted moves.
+Run `python -m autochess.core.game`. The three Boolean results above are printed, followed by the board after the two accepted moves.
 
-## 5. `reconciliation.py` — Compare and recognize moves
+## 5. `autochess/core/reconciliation.py` — Compare and recognize moves
 
 This is the bridge between the physical board and the logical chess state. It answers two questions:
 
@@ -337,7 +357,7 @@ The algorithm:
 
 The copies are essential. Testing candidate moves must not change which player's turn it is or alter the real move history. The original logical board is only updated later, when the selected move is accepted and committed.
 
-Because this approach examines the complete board, it can recognize the final placement of standard captures, castling, en passant, and all four promotion types. The simulator now provides complete placements for these moves through `simulation.py`. A reliable live-sensor completion policy for intermediate moves such as rook-first castling is still needed.
+Because this approach examines the complete board, it can recognize the final placement of standard captures, castling, en passant, and all four promotion types. The simulator now provides complete placements for these moves through `autochess/core/simulation.py`. A reliable live-sensor completion policy for intermediate moves such as rook-first castling is still needed.
 
 `None` means no unique matching move was found. This can happen when the board is unchanged, a move is incomplete, a placement is illegal, or multiple candidates match. The controller distinguishes an unchanged or restored placement from a mismatch and enters recovery if differences remain. A more sophisticated policy for incomplete multi-step moves is still needed.
 
@@ -345,7 +365,7 @@ Because this approach examines the complete board, it can recognize the final pl
 
 The guarded test section in this file demonstrates both comparison and recognition. After detecting a move, it commits the returned candidate directly using `gameBoard.push(detectedMove)`, then compares the boards again. The separate `playMove()` helper is not used in this demonstration because the candidate has already been generated from the logical board's legal moves.
 
-Run `python reconciliation.py` to see:
+Run `python -m autochess.core.reconciliation` to see:
 
 ```text
 Initial differences: []
@@ -357,9 +377,9 @@ Move committed: e2e4
 Remaining differences: []
 ```
 
-## 6. `simulation.py` - Special-move simulator
+## 6. `autochess/core/simulation.py` - Special-move simulator
 
-This module lets the terminal user request an entire simulated chess move using the normal starting-square and destination-square prompts. It is deliberately separate from `board.py`, whose functions remain raw physical placement operations, and from `reconciliation.py`, which identifies a completed move from the measured placement alone.
+This module lets the terminal user request an entire simulated chess move using the normal starting-square and destination-square prompts. It is deliberately separate from `autochess/core/board.py`, whose functions remain raw physical placement operations, and from `autochess/core/reconciliation.py`, which identifies a completed move from the measured placement alone.
 
 ### `getPromotionChoices(gameBoard, startSquare, endSquare)`
 
@@ -381,7 +401,7 @@ Only a legal special-move candidate triggers those extra operations. An illegal 
 
 The function **never commits a logical move**. The controller independently calls `detectMove()` on the resulting placement, displays the detected move, and requests confirmation before updating `gameBoard`. The special-move helper is a simulator convenience; future physical sensors must report actual piece locations and must not assume that every requested special move was completed correctly.
 
-## 7. `main.py` - Central application
+## 7. `autochess/ui/cli.py` - Central application
 
 This is the application entry point and interactive game controller. Its current responsibilities are:
 
@@ -407,7 +427,7 @@ This is the application entry point and interactive game controller. Its current
 - Allow the active player to explicitly claim an available draw.
 - Exit when the user enters `quit` at the starting-square or recovery prompt, or selects recovery option 3.
 
-Run `python main.py` to select a game mode and begin moving pieces. The interactive loop lives inside `runGame(gameBoard=None, stockfish=None, humanColor=chess.WHITE, thinkTime=0.5)`. With no arguments, this function starts a standard two-player game; automated tests can pass a prepared legal `chess.Board` and a mock engine to exercise specific positions and computer replies. The `main()` function displays the game-mode menu and starts and stops a real Stockfish process only when the player chooses the computer opponent. The game loop returns the final physical and logical boards when the session ends or the user quits. `main.py` uses the outcome helpers in `game.py` but does not call `game.playMove()` because the detected candidate is already a move from the logical board's legal-move list.
+Run `python main.py` to select a game mode and begin moving pieces. The interactive loop lives inside `runGame(gameBoard=None, stockfish=None, humanColor=chess.WHITE, thinkTime=0.5)`. With no arguments, this function starts a standard two-player game; automated tests can pass a prepared legal `chess.Board` and a mock engine to exercise specific positions and computer replies. The `main()` function displays the game-mode menu and starts and stops a real Stockfish process only when the player chooses the computer opponent. The game loop returns the final physical and logical boards when the session ends or the user quits. `autochess/ui/cli.py` uses the outcome helpers in `autochess/core/game.py` but does not call `game.playMove()` because the detected candidate is already a move from the logical board's legal-move list.
 
 ### Play against Stockfish
 
@@ -480,7 +500,7 @@ If a draw claim is available in the current position, the prompt explains that t
 
 ### Game history and saving
 
-Enter `history` at the starting-square or Stockfish-execution prompt to display all committed moves in Standard Algebraic Notation (SAN), without changing turns or requesting a new engine move. The same history is shown at the end of a session. A normal run of `main.py` automatically calls `game_history.saveGame()` at session end if at least one move has been committed or a documented game outcome exists. A file path is printed after a successful save. A session quit before any move or outcome is not saved. Programmatic calls to `runGame()` can opt into saving by supplying a `saveDirectory`; tests can use temporary directories instead of the real game archive.
+Enter `history` at the starting-square or Stockfish-execution prompt to display all committed moves in Standard Algebraic Notation (SAN), without changing turns or requesting a new engine move. The same history is shown at the end of a session. A normal run of `autochess/ui/cli.py` automatically calls `game_history.saveGame()` at session end if at least one move has been committed or a documented game outcome exists. A file path is printed after a successful save. A session quit before any move or outcome is not saved. Programmatic calls to `runGame()` can opt into saving by supplying a `saveDirectory`; tests can use temporary directories instead of the real game archive.
 
 ### Position analysis and move review (Step 29)
 
@@ -524,7 +544,7 @@ Enter ordinary captures and en passant using the usual origin and destination. T
 
 ### Application states and recovery mode
 
-`main.py` defines two state constants, `PLAYING` and `RECOVERY`. The `state` variable determines which branch of the main loop runs. In `PLAYING`, the controller accepts movement input and may commit a confirmed legal move. In `RECOVERY`, it calls `recoverBoard()` to offer automatic restoration, manual correction, or quitting. It does not run move detection or call `gameBoard.push()` in this state.
+`autochess/ui/cli.py` defines two state constants, `PLAYING` and `RECOVERY`. The `state` variable determines which branch of the main loop runs. In `PLAYING`, the controller accepts movement input and may commit a confirmed legal move. In `RECOVERY`, it calls `recoverBoard()` to offer automatic restoration, manual correction, or quitting. It does not run move detection or call `gameBoard.push()` in this state.
 
 The `displayPhysicalState(physicalBoard, gameBoard)` helper displays the physical board, prints a summary of mismatches and detailed correction information, then returns the list of mismatch dictionaries. Both states use it, so their reporting stays consistent.
 
@@ -566,11 +586,11 @@ The simulator publishes complete compound placements in one operation, which avo
 
 ### Why use `if __name__ == "__main__":`?
 
-Each Python module guards its standalone demonstration or entry-point code with this statement. It means that the demonstration runs when the file is executed directly, but not when another module imports it. For example, importing `board` makes its functions available without launching its terminal input loop.
+Each Python module guards its standalone demonstration or entry-point code with this statement. It means that the demonstration runs when the file is executed directly, but not when another module imports it. For example, using `from autochess.core import board` makes its functions available without launching its terminal input loop.
 
-## 8. `engine.py` - Stockfish interface
+## 8. `autochess/ai/engine.py` - Stockfish interface
 
-Stockfish is the offline chess engine we will use for opponent moves and analysis. The Windows development copy is installed at `engines/stockfish/stockfish/stockfish-windows-x86-64-universal.exe` (Stockfish 19). `STOCKFISH_PATH` is constructed with `pathlib.Path` relative to `engine.py`, so launching the script does not depend on the terminal's current directory.
+Stockfish is the offline chess engine we will use for opponent moves and analysis. The Windows development copy is installed at `engines/stockfish/stockfish/stockfish-windows-x86-64-universal.exe` (Stockfish 19). `STOCKFISH_PATH` is constructed with `pathlib.Path` from the shared repository path in `autochess/paths.py`, so launching the script does not depend on the terminal's current directory.
 
 ### `startEngine(enginePath=STOCKFISH_PATH)`
 
@@ -608,15 +628,15 @@ Returns `None` if no move has been committed. Otherwise, it copies the logical b
 
 Requests a clean engine shutdown using `engine.quit()`. If the engine has already terminated, it closes the remaining connection. Use it in a `finally` block when a game or demonstration ends.
 
-The standalone demonstration requests a playing move and a position evaluation. The `if __name__ == "__main__":` guard prevents the demonstration from starting an engine process merely because another module imports `engine.py`. A `try/finally` block ensures the demonstration calls `stopEngine()` even if a move or analysis request raises an exception.
+The standalone demonstration requests a playing move and a position evaluation. The `if __name__ == "__main__":` guard prevents the demonstration from starting an engine process merely because another module imports `autochess/ai/engine.py`. A `try/finally` block ensures the demonstration calls `stopEngine()` even if a move or analysis request raises an exception.
 
 ```powershell
-python engine.py
+python -m autochess.ai.engine
 ```
 
 Example: `Stockfish recommends: e2e4`. The chosen move can vary. We have verified that the real installed engine returns multiple legal recommendations using a single running process without modifying the logical board. The controller now uses these functions in human-versus-computer games. The Windows executable is a development dependency, not a Raspberry Pi executable.
 
-## 9. `game_history.py` - Game records and PGN export (Step 28)
+## 9. `autochess/storage/game_history.py` - Game records and PGN export (Step 28)
 
 The logical `chess.Board` already contains a `move_stack`: every move committed by `gameBoard.push()`. We use that stack as the single source of truth rather than storing a second list that could fall out of sync with the chess rules. The simulated physical board is never used to construct the record.
 
@@ -649,7 +669,7 @@ An example record from a game ended with `quit`:
 
 The files can be opened with a text editor or imported by chess software supporting PGN. Saving occurs when the game loop exits normally (including quitting, an official result or a handled engine error). Abrupt termination, reloading saved games into AutoChess, and game analysis are not yet implemented.
 
-## 10. `coach.py` - Interactive chess coaching (Step 30)
+## 10. `autochess/ai/coach.py` - Interactive chess coaching (Step 30)
 
 This module converts the raw results of `engine.analyzeLastMove()` into useful feedback. It separates coaching decisions from the Stockfish connection, the board simulator, and the terminal interface. The current implementation is a deterministic, offline, rule-based coach; it does not use a language model or attempt to invent a detailed strategic explanation.
 
@@ -683,7 +703,7 @@ These are not official chess ratings. They are intentionally simple and do not a
 
 Descriptions are based on facts that can be checked using chess rules, including captures (including en passant), castling, promotion, check, and occupying one of the four central squares. If the alternative has no such feature, the coach simply reports the engine preference. It does not claim that a particular feature is the reason Stockfish chose the move, nor does it generate unsupported strategic explanations. Coaching is currently on demand during gameplay, with no adaptive thresholds, full-game coach review, automatic coaching after every move, or PGN annotations yet.
 
-## 11. `puzzles.py` and `import_puzzles.py` - Tactical puzzle trainer (Step 31A)
+## 11. `autochess/training/puzzles.py` and `autochess/importers/import_puzzles.py` - Tactical puzzle trainer (Step 31A)
 
 The puzzle trainer is a separate offline activity, not a normal game or engine opponent. Choose option 3 in the main menu, select a difficulty and an available theme (or Any), and solve positions using the same starting-square/destination-square inputs as ordinary play. Enter `hint` for the piece's starting square, repeat `hint` for the stored solution move and a fact-based explanation, `skip` to leave the current puzzle, or `quit` to leave training. The trainer automatically executes the stored opponent response for multi-move puzzles. Incorrect attempts automatically restore the simulated physical board to the last correct position. A legal alternate move delivering actual checkmate is also accepted, including alternate mating promotions. Entering a move submits the puzzle attempt without the normal game confirmation prompt.
 
@@ -711,7 +731,7 @@ Difficulty and theme filters restrict the collection to matching rows. The menu 
 
 `runTrainer()` handles filters, puzzle selection, training sessions and progress saves. `loadProgress()`, `recordAttempt()` and `saveProgress()` maintain a JSON mapping of puzzle ID to `attempts`, `solved`, `wrongMoves`, and `hints`. `attempts` counts sessions ended by solving, skipping or quitting a puzzle, and `solved` counts successful attempts including those with hints. The menu displays unique solved puzzles in the active collection. Saves replace the JSON only after writing a complete temporary file; an invalid existing file is reported rather than silently reset. The trainer does not yet adjust difficulty automatically, compute Elo, analyze alternative correct lines or save puzzle attempts as PGN. Progress is saved at attempt completion, not during abrupt shutdown.
 
-## 12. `openings.py` and `import_openings.py` - Opening practice (Step 31B)
+## 12. `autochess/training/openings.py` and `autochess/importers/import_openings.py` - Opening practice (Step 31B)
 
 Opening practice is an offline training mode based on recorded opening lines. Select option 4 from the main menu. Search by a partial opening name, family and variation words, or ECO code (for example `sicilian najdorf`, `queens gambit`, `B90`, or `grunfeld defence`). Search ignores case, accents, apostrophes and punctuation, and treats British `defence` as `defense`. Enter with no query to browse all lines. Results are paginated in groups of 12, numbered across the entire result set, and include the ECO code, name and length in plies (half-moves). Use `next`, `previous`, `search`, `view <number>` to preview the complete line, or select the desired number.
 
@@ -741,7 +761,7 @@ Choose White, Black, or both sides. The trainer automatically simulates and inde
 
 `runTrainer()` calls the search and practice functions and saves an attempt after the line is completed or quit. `loadProgress()`, `recordAttempt()` and `saveProgress()` maintain `data/opening_progress.json` with a stable identity for each line and selected side, including attempts, guided and recall completions, deviations, and hints/line reveals. These completions are practice records, not proof of mastery. The JSON is separate from puzzle progress and game saves. No Stockfish process or internet access is required for ordinary opening training. Alternate legal move orders are only accepted by selecting a separately recorded line; the trainer does not yet build a repertoire tree, classify live games by opening, or provide detailed strategic explanations. Guided advice describes verifiable move features without claiming that the opening was independently recommended by Stockfish.
 
-## 12A. `gui.py` and `gui_session.py` - Desktop GUI (Step 32)
+## 12A. `autochess/ui/desktop.py` and `autochess/ui/session.py` - Desktop GUI (Step 32)
 
 Launch the graphical application separately from the existing terminal application:
 
@@ -757,55 +777,55 @@ The initial desktop UI uses Tkinter, which was verified in the installed Windows
 
 ### GUI file responsibilities
 
-`gui_session.py` owns an independent `BoardSession` with the simulated physical board, legal chess board, turn, optional training line, hint count and completion state. It uses the existing simulation and reconciliation modules to detect and commit moves, not a second implementation of chess rules. It restores the last accepted position if a move is illegal or does not match a training line. This file contains no Tkinter code and can be tested independently.
+`autochess/ui/session.py` owns an independent `BoardSession` with the simulated physical board, legal chess board, turn, optional training line, hint count and completion state. It uses the existing simulation and reconciliation modules to detect and commit moves, not a second implementation of chess rules. It restores the last accepted position if a move is illegal or does not match a training line. This file contains no Tkinter code and can be tested independently.
 
-`gui.py` owns the desktop window and translates clicks and buttons into session actions. `ChessBoardView` draws the board and maps screen coordinates to chess squares; `AutoChessApp` manages mode selection, controls, pending opponent moves, the history, feedback and save operations. Engine searches and catalogue loading run on a worker thread; window updates happen on the main Tkinter thread. Completed sessions and ended attempts use the same PGN and progress functions as the terminal app.
+`autochess/ui/desktop.py` owns the desktop window and translates clicks and buttons into session actions. `ChessBoardView` draws the board and maps screen coordinates to chess squares; `AutoChessApp` manages mode selection, controls, pending opponent moves, the history, feedback and save operations. Engine searches and catalogue loading run on a worker thread; window updates happen on the main Tkinter thread. Completed sessions and ended attempts use the same PGN and progress functions as the terminal app.
 
 This is a first graphical simulator, not yet a physical-board interface. Clicking replaces sensor input, and highlighted squares stand in for future LED guidance. The GUI does not yet expose the terminal application's raw placement/recovery controls, drag-and-drop or saved-game reopening. Coaching is on demand, and the evaluation is based on a time-limited Stockfish search. Tkinter and the native chess-symbol font are development choices; the final Raspberry Pi interface may differ.
 
 ## 13. Automated regression tests
 
-### `test_special_moves.py`
+### `tests/test_special_moves.py`
 
 This file uses Python's built-in `unittest` framework. It creates specific legal starting positions using FEN (Forsyth-Edwards Notation), rather than requiring entire games to be played manually to reach each special-move scenario. The tests cover captures, both castling directions for both colors, en passant for both colors, all four promotions for both colors with and without captures, and rejection of illegal special moves. They also verify that incomplete manually constructed placements are not detected as completed moves in the tested scenarios, that confirmation and cancellation work, and that recovery preserves the logical state and move history.
 
 Run the tests from the project root:
 
 ```powershell
-python -m unittest -v test_special_moves
+python -m unittest -v tests.test_special_moves
 ```
 
 This suite contains 10 test methods, many with multiple subcases. It requires no additional test library or hardware.
 
-### `test_game_outcomes.py`
+### `tests/test_game_outcomes.py`
 
 Contains 12 test methods covering active games, both checkmate winners, every automatic draw category, the distinction between current-position claims and unsupported prospective claims, explicit claims and rejected claims, game completion after a confirmed move, and preservation of the logical state when a mating move is declined.
 
-### `test_engine.py`
+### `tests/test_engine.py`
 
 Contains 12 tests for engine startup and missing executable handling, legal move recommendations without commitment, finished-game handling, invalid time limits, invalid engine responses, clean shutdown, difficulty configuration, and unsupported strength settings. These use mock engine objects, so the automated tests do not require an installed Stockfish executable. The separate standalone demonstration and live integration checks use the real local engine.
 
-### `test_ai_game.py`
+### `tests/test_ai_game.py`
 
 Contains 15 tests for human-versus-computer mode, playing either color, manual and automatic physical execution of the engine reply, rejection of an alternative legal reply, retaining the selected reply through recovery, invalid input, quitting with an uncommitted reply, computer promotion and checkmate, engine startup/shutdown and failure handling, difficulty menu validation, and configuration failure handling. These use a mock Stockfish process; separate live tests have verified that the real Stockfish 19 works in the interactive menu for both colors and accepts all five difficulty presets.
 
-### `test_game_history.py`
+### `tests/test_game_history.py`
 
 Contains 11 tests for readable SAN history, preservation of the logical board, custom initial positions and promotion, unique filenames, viewing history during play, excluding unconfirmed moves, checkmate, claimed and automatic draws, Stockfish color and difficulty metadata, empty sessions, and save errors. Exported PGNs are parsed back using `chess.pgn.read_game()` and checked against the original moves and final position. The tests write only to temporary directories.
 
-### `test_position_analysis.py`
+### `tests/test_position_analysis.py`
 
 Contains 14 tests for centipawn and mate score normalization, temporary full-strength options, preservation of committed game history, terminal and claimable positions, validation of engine results and time limits, before/after move review, pending opponent replies, no-move review, temporary engine lifecycle in two-player games, and analysis failure handling. Tests use mock engines; separate live checks verify actual Stockfish position analysis and restoration of the Beginner playing skill.
 
-### `test_coach.py`
+### `tests/test_coach.py`
 
 Contains 19 tests for classification boundaries, color-aware loss calculations, clamping improvements, forced mate and terminal results, selecting the correct player's last move, unchanged game history, fact-based alternative descriptions, coaching after an opponent reply, preserving pending engine moves, reusing successful same-move coaching results while analyzing new moves separately, two-player temporary engines, and handling unavailable or failed coaching. Separate live checks verify coaching using the local Stockfish executable and retaining the opponent's difficulty.
 
-### `test_puzzles.py` and `test_import_puzzles.py`
+### `tests/test_puzzles.py` and `tests/test_import_puzzles.py`
 
 Contain 25 additional tests: all starter solutions are played through the simulator, including multi-step lines, both player colors, alternative mating promotion, incorrect legal and illegal attempts, hints, cancellation, filters, selection, progress persistence, and main-menu navigation. Import tests validate compact columns, rating quotas, popularity and play-count thresholds, deduplication, malformed solutions, preservation of existing collections on failure, and early stream termination. Compressed input is tested using local and mock nonseekable network streams; the user's local 10,000-row imported collection is now present.
 
-### `test_openings.py` and `test_import_openings.py`
+### `tests/test_openings.py` and `tests/test_import_openings.py`
 
 Contain 24 additional tests for every starter opening line, partial-name and ECO search, accent/apostrophe normalization, pagination and previews, move-order preservation, strict parsing, practice as White, Black or both, deviations and recovery, guided and recall hints, separate progress by side and mode, menu navigation, and all-volume local/mock-network import. The tests verify no Stockfish dependency and preserve an existing catalogue if any input volume fails. The full live catalogue import still needs a network-enabled terminal.
 
@@ -815,7 +835,11 @@ Run all suites together with:
 python -m unittest -v
 ```
 
-The combined suite contains 153 test methods, including eight GUI-independent session tests and three Tkinter integration tests (the latter skip when no display is available). A separate live smoke test verified actual Stockfish replies, analysis, coaching and both full catalogues. This is not yet a complete system acceptance or hardware test suite.
+The combined suite contains 157 test methods, including eight GUI-independent session tests and three Tkinter integration tests (which skip when no display is available), and four package-layout checks. A separate live smoke test verified actual Stockfish replies, analysis, coaching and both full catalogues. This is not yet a complete system acceptance or hardware test suite.
+
+### `tests/test_project_layout.py`
+
+Verifies that all root launchers delegate to their packaged implementations, that the terminal and import commands work from a different working directory, and that the data, engine, and PGN paths point to their original repository directories.
 
 ## 14. Development environment and running the project
 
@@ -845,19 +869,19 @@ After activating the environment, run:
 | --- | --- |
 | `python gui.py` | Native graphical version of the game, puzzle and opening trainers |
 | `python main.py` | Terminal version of human versus Stockfish, two-player chess, tactical puzzles, or opening practice |
-| `python -m unittest -v test_gui_session test_gui` | GUI session and actual window integration tests |
-| `python board.py` | Interactive raw physical placement changes |
-| `python game.py` | Direct legal move validation |
-| `python reconciliation.py` | Mismatch detection, move recognition and commitment |
-| `python engine.py` | Real local Stockfish connection and move recommendation |
-| `python -m unittest -v test_special_moves` | Automated tests for special moves, confirmation, and recovery |
-| `python -m unittest -v test_game_history` | Automated move history and PGN export tests |
-| `python -m unittest -v test_position_analysis` | Automated Stockfish position and move-review tests |
-| `python -m unittest -v test_coach` | Automated move grading and coaching tests |
+| `python -m unittest -v tests.test_gui_session tests.test_gui` | GUI session and actual window integration tests |
+| `python -m autochess.core.board` | Interactive raw physical placement changes |
+| `python -m autochess.core.game` | Direct legal move validation |
+| `python -m autochess.core.reconciliation` | Mismatch detection, move recognition and commitment |
+| `python -m autochess.ai.engine` | Real local Stockfish connection and move recommendation |
+| `python -m unittest -v tests.test_special_moves` | Automated tests for special moves, confirmation, and recovery |
+| `python -m unittest -v tests.test_game_history` | Automated move history and PGN export tests |
+| `python -m unittest -v tests.test_position_analysis` | Automated Stockfish position and move-review tests |
+| `python -m unittest -v tests.test_coach` | Automated move grading and coaching tests |
 | `python import_puzzles.py` | Stream and save a 10,000-puzzle local collection (network required for default source) |
-| `python -m unittest -v test_puzzles test_import_puzzles` | Automated puzzle and import tests |
+| `python -m unittest -v tests.test_puzzles tests.test_import_puzzles` | Automated puzzle and import tests |
 | `python import_openings.py` | Import the complete Lichess opening catalogue (network required for default source) |
-| `python -m unittest -v test_openings test_import_openings` | Automated opening training and import tests |
+| `python -m unittest -v tests.test_openings tests.test_import_openings` | Automated opening training and import tests |
 | `python -m unittest -v` | Run all automated tests, including game outcomes and claims |
 
 No Raspberry Pi, physical sensors, API key, or internet connection is required to run the software after dependencies are installed. Stockfish play, position analysis, and coaching require the local Stockfish executable. Basic two-player play, puzzle and opening training, and the automated regression tests remain independent of it.
@@ -895,12 +919,13 @@ No Raspberry Pi, physical sensors, API key, or internet connection is required t
 - [x] Step 31A: Offline tactical puzzle trainer, compact dataset importer, hints and persistent progress
 - [x] Step 31B: Searchable opening catalogue, guided and recall practice, and full-data importer
 - [x] Step 32: Initial desktop graphical interface with game, tactics and opening modes
+- [x] Package organization refactor: grouped implementation and tests, stable root launchers, and shared runtime paths
 
-The reconciliation logic has been tested with `e2e4`, `g1f3`, an illegal `e2e5` movement, an unchanged board, and the special-move cases in `test_special_moves.py`. We have verified that detection leaves the logical position unchanged until commitment.
+The reconciliation logic has been tested with `e2e4`, `g1f3`, an illegal `e2e5` movement, an unchanged board, and the special-move cases in `tests/test_special_moves.py`. We have verified that detection leaves the logical position unchanged until commitment.
 
 ### Next software milestones
 
-- [x] Connect physical simulation, detection and commitment in an interactive `main.py` controller.
+- [x] Connect physical simulation, detection and commitment in an interactive `autochess/ui/cli.py` controller.
 - [x] Guide recovery of invalid physical placements without changing the last legal position.
 - [x] Extend the simulated move workflow and test captures, castling, en passant and promotion.
 - [x] Add initial game completion and draw handling.

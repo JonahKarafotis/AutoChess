@@ -1,5 +1,5 @@
 import chess
-import board
+from autochess.core import board
 
 
 def compareBoards(physicalBoard, gameBoard):

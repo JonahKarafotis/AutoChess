@@ -3,11 +3,11 @@ import chess.engine
 import math
 from pathlib import Path
 
-import game
+from autochess.core import game
+from autochess.paths import ENGINES_DIRECTORY
 
 STOCKFISH_PATH = (
-    Path(__file__).resolve().parent
-    / "engines"
+    ENGINES_DIRECTORY
     / "stockfish"
     / "stockfish"
     / "stockfish-windows-x86-64-universal.exe"
